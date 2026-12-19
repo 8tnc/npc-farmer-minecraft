@@ -1,10 +1,10 @@
-name: Build Plugin
+name: Build Mod
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "dev", "main" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "dev", "main" ]
 
 jobs:
   build:
@@ -14,35 +14,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Gradle) y 17 (toolchain de Minecraft)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            17
+            21
 
-      - name: Install ProtocolLib in local Maven
-        run: |
-          mvn install:install-file \
-            -Dfile=libs/ProtocolLib.jar \
-            -DgroupId=com.comphenix.protocol \
-            -DartifactId=ProtocolLib \
-            -Dversion=5.3.0 \
-            -Dpackaging=jar
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
-      - name: Install AuthLib in local Maven
-        run: |
-          mvn install:install-file \
-            -Dfile=libs/authlib.jar \
-            -DgroupId=com.mojang \
-            -DartifactId=authlib \
-            -Dversion=3.13.56 \
-            -Dpackaging=jar
+      - name: Build with Gradle
+        run: ./gradlew build --console=plain
 
-      - name: Build with Maven
-        run: mvn clean package
-
-      - name: Upload plugin jar
+      - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
-          name: FakePlayerPlugin
-          path: target/*.jar
+          name: npcfarmer
+          path: |
+            build/libs/npcfarmer-*.jar
+            !build/libs/*-unobfuscated.jar
+          if-no-files-found: error
